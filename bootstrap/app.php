@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureSiteIsWritable;
-use App\Models\Category;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'writable' => EnsureSiteIsWritable::class,
+            'admin' => EnsureUserIsAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -42,14 +43,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 return response()->view('errors.article-introuvable', [
                     'recentPosts' => $recentPosts,
-                ], 404);
-            }
-
-            if ($previous instanceof ModelNotFoundException && $previous->getModel() === Category::class) {
-                $categories = Category::orderBy('name')->get();
-
-                return response()->view('errors.category-introuvable', [
-                    'categories' => $categories,
                 ], 404);
             }
 
