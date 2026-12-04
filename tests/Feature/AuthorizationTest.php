@@ -93,3 +93,23 @@ it('keeps the category back office for admins', function () {
         ->get(route('admin.categories.index'))
         ->assertOk();
 });
+
+it('shows only the logged-in user posts, including drafts', function () {
+    $author = User::factory()->create();
+    $otherAuthor = User::factory()->create();
+
+    Post::factory()->for($author)->create(['title' => 'Mon brouillon visible']);
+    Post::factory()->for($otherAuthor)->create(['title' => 'Article secret d’un autre']);
+
+    $this->actingAs($author)
+        ->get(route('my-posts'))
+        ->assertOk()
+        ->assertSee('Mes articles')
+        ->assertSee('Mon brouillon visible')
+        ->assertDontSee('Article secret d’un autre');
+});
+
+it('redirects a guest from their posts to the login page', function () {
+    $this->get(route('my-posts'))
+        ->assertRedirect(route('login'));
+});

@@ -46,6 +46,27 @@ it('logs in with the right password', function () {
     $this->assertAuthenticatedAs($user);
 });
 
+it('remembers the user when requested during login', function () {
+    $user = User::factory()->create([
+        'email' => 'auteur@example.com',
+        'remember_token' => null,
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'auteur@example.com',
+        'password' => 'password',
+        'remember' => 'on',
+    ]);
+
+    $response->assertRedirect(route('posts.index'));
+    $this->assertAuthenticatedAs($user);
+    $this->assertNotNull($user->fresh()->remember_token);
+
+    expect(collect($response->headers->getCookies())
+        ->contains(fn ($cookie) => str_starts_with($cookie->getName(), 'remember_web_')))
+        ->toBeTrue();
+});
+
 it('refuses a wrong password with a neutral message', function () {
     User::factory()->create(['email' => 'auteur@example.com']);
 
