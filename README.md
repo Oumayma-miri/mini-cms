@@ -185,3 +185,20 @@ Back-office des catégories et des tags, messages de validation en français, pa
 ![Barre de navigation d'un utilisateur connecté, avec le message « Vous êtes connecté. »](screenshots/s11-connexion.png)
 
 ![Page 403 quand un auteur ouvre la modification de l'article d'un autre auteur](screenshots/s11-interdit.png)
+
+## Comparaison avec le starter kit Livewire
+
+| Critère | Mini-CMS (authentification manuelle) | Starter kit Livewire |
+|---|---|---|
+| Routes d'authentification | `routes/web.php` (`/inscription`, `/connexion`, `/deconnexion`) | Enregistrées par Fortify ; absentes de `routes/web.php` |
+| Inscription | `app/Http/Controllers/Auth/RegisterController.php` et `resources/views/auth/register.blade.php` | `app/Actions/Fortify/CreateNewUser.php` et `resources/views/pages/auth/register.blade.php` |
+| Connexion | `app/Http/Controllers/Auth/LoginController.php` (`Auth::attempt`, régénération de session) et `resources/views/auth/login.blade.php` | Contrôleur Fortify et `resources/views/pages/auth/login.blade.php` |
+| Déconnexion | `LoginController::destroy` : `Auth::logout`, `invalidate` et `regenerateToken` | Route Fortify ; mêmes opérations dans `app/Livewire/Actions/Logout.php` |
+| Limitation des tentatives | Aucune limitation dédiée | 5 tentatives par minute et par e-mail et adresse IP (`app/Providers/FortifyServiceProvider.php`) |
+| Mot de passe oublié | Absent | `Features::resetPasswords()` dans `config/fortify.php` |
+| Vérification de l'e-mail | Absente (pas de `MustVerifyEmail` ni de middleware `verified`) | `Features::emailVerification()`, `MustVerifyEmail` sur `User` et middleware `verified` sur `/dashboard` |
+| Double authentification et passkeys | Absentes | `Features::twoFactorAuthentication()` et `Features::passkeys()` |
+| Rôles et autorisations | Colonne `role`, Gates dans `app/Providers/AppServiceProvider.php`, `app/Policies/PostPolicy.php` et middleware `app/Http/Middleware/EnsureUserIsAdmin.php` | À écrire soi-même |
+| Tests | Pest : `AuthTest`, `AuthorizationTest`, `AdminAccessTest` et `PostVisibilityTest` dans `tests/Feature` | 10 fichiers dans `tests/Feature` (Auth, Settings, Dashboard), écrits avec PHPUnit |
+
+Ce que je garderais du kit dans un vrai projet : Fortify et les écrans Livewire, avec la limitation des tentatives, la récupération du mot de passe, la vérification de l'e-mail et, selon les besoins, la double authentification et les passkeys. Je garderais les rôles et les autorisations propres au projet dans des policies, Gates et middleware, car le kit ne les fournit pas.
