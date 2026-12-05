@@ -25,7 +25,7 @@ class PostController extends Controller
         $perPage = (int) ($request->validated('per_page') ?? 5);
 
         $posts = Post::published()
-            ->with('user', 'category')
+            ->with('user', 'category', 'tags')
             ->when($request->validated('category'), fn (Builder $query, string $slug) => $query->whereRelation('category', 'slug', $slug))
             ->when($request->validated('tag'), fn (Builder $query, string $slug) => $query->whereRelation('tags', 'slug', $slug))
             ->latest('id')
@@ -48,7 +48,7 @@ class PostController extends Controller
         $post = $request->user()->posts()->create(Arr::except($validated, ['tags']));
         $post->tags()->sync($validated['tags'] ?? []);
 
-        return (new PostResource($post->load('user', 'category')))
+        return (new PostResource($post->load('user', 'category', 'tags')))
             ->response()
             ->setStatusCode(201);
     }
@@ -60,7 +60,7 @@ class PostController extends Controller
     {
         Gate::authorize('view', $post);
 
-        return new PostResource($post->load('user', 'category'));
+        return new PostResource($post->load('user', 'category', 'tags'));
     }
 
     /**
@@ -76,7 +76,7 @@ class PostController extends Controller
         $post->update(Arr::except($validated, ['tags']));
         $post->tags()->sync($validated['tags'] ?? []);
 
-        return new PostResource($post->load('user', 'category'));
+        return new PostResource($post->load('user', 'category', 'tags'));
     }
 
     /**
