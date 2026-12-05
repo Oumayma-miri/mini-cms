@@ -2,6 +2,7 @@
 
 use App\Models\Category;
 use App\Models\Post;
+use App\Models\Tag;
 
 it('lists only published posts with the resource shape', function () {
     Post::factory()->published()->count(2)->create();
@@ -50,6 +51,43 @@ it('lists the categories with their published post count', function () {
 
 it('returns a JSON 404 for an unknown category', function () {
     $this->getJson('/api/categories/999')
+        ->assertNotFound()
+        ->assertJsonStructure(['message']);
+});
+
+it('lists unpaginated tags with their published post count', function () {
+    $tag = Tag::factory()->create(['name' => 'Laravel', 'slug' => 'laravel']);
+    Tag::factory()->count(5)->create();
+    Post::factory()->published()->count(2)->create()->each(fn (Post $post) => $post->tags()->attach($tag));
+    Post::factory()->create()->tags()->attach($tag);
+
+    $this->getJson(route('api.tags.index'))
+        ->assertOk()
+        ->assertJsonCount(6, 'data')
+        ->assertJsonStructure([
+            'data' => ['*' => ['id', 'name', 'slug', 'posts_count']],
+        ])
+        ->assertJsonFragment([
+            'slug' => 'laravel',
+            'posts_count' => 2,
+        ])
+        ->assertJsonMissingPath('links')
+        ->assertJsonMissingPath('meta');
+});
+
+it('shows a tag with its published post count', function () {
+    $tag = Tag::factory()->create();
+    Post::factory()->published()->create()->tags()->attach($tag);
+    Post::factory()->create()->tags()->attach($tag);
+
+    $this->getJson(route('api.tags.show', $tag))
+        ->assertOk()
+        ->assertJsonPath('data.id', $tag->id)
+        ->assertJsonPath('data.posts_count', 1);
+});
+
+it('returns a JSON 404 for an unknown tag', function () {
+    $this->getJson(route('api.tags.show', 999999))
         ->assertNotFound()
         ->assertJsonStructure(['message']);
 });
