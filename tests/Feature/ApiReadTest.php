@@ -30,6 +30,18 @@ it('filters the posts by category slug', function () {
         ->assertJsonPath('data.0.category.slug', $category->slug);
 });
 
+it('filters the posts by tag slug', function () {
+    $tag = Tag::factory()->create();
+    $matchingPost = Post::factory()->published()->create();
+    Post::factory()->published()->create();
+    $matchingPost->tags()->attach($tag);
+
+    $this->getJson('/api/posts?tag='.$tag->slug)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $matchingPost->id);
+});
+
 it('rejects an unknown category slug in French', function () {
     $this->getJson('/api/posts?category=inexistante')
         ->assertUnprocessable()
